@@ -29,7 +29,8 @@ Com o sistema no ar, deixe aberto e **já logado**:
 - [ ] Um terminal com `gcloud` autenticado no projeto
 - [ ] `bash infra/verifica.sh` rodado, tudo verde
 - [ ] Alguns gastos já cadastrados, para o painel não abrir vazio
-- [ ] O comando que remove a permissão (parte 3) **copiado**, pronto para colar
+- [ ] Os dois comandos da demonstração de falha (parte 3), o que corta e o
+      que devolve o `CARDS_ADDR`, **copiados**, prontos para colar
 
 Quem apresenta é quem mexe no computador na sua parte. Combine antes quem
 fica no teclado para não haver troca de cadeira no meio.
@@ -192,16 +193,22 @@ nunca a demonstração da página 16.
 
 ## Página 16 → terminal · A demonstração — 100s
 
-Fale o slide e vá para o **terminal**. Cole o comando (troque o projeto):
+Fale o slide e vá para o **terminal**. Cole o comando, que troca o endereço
+de Cartões que o serviço de Gastos usa por um que não existe. O Cloud Run
+cria uma revisão nova do `expenses` em uns 20 segundos:
 
 ```bash
-gcloud run services remove-iam-policy-binding cards --region=us-central1 \
-  --member="serviceAccount:sd-expenses@PROJETO.iam.gserviceaccount.com" \
-  --role=roles/run.invoker
+gcloud run services update expenses --region=us-central1 \
+  --update-env-vars=CARDS_ADDR=https://cards-fora-do-ar.a.run.app
 ```
 
-> "Acabei de tirar do serviço de Gastos a permissão de chamar Cartões. Para
-> o sistema, Cartões deixou de existir."
+> "Acabei de cortar o caminho do serviço de Gastos até o de Cartões, como
+> numa falha de rede entre os dois. Cartões continua no ar, mas para Gastos
+> ele deixou de existir."
+
+Não use a remoção da permissão `run.invoker` para isso: o IAM leva cerca de
+95 segundos para valer e 60 para voltar, mais que o tempo da demonstração.
+Trocar a variável vale na primeira requisição depois da revisão nova.
 
 **Na interface, tente registrar um gasto.**
 
@@ -215,8 +222,12 @@ gcloud run services remove-iam-policy-binding cards --region=us-central1 \
 
 **No Cloud Logging**, mostre as três tentativas com espera crescente.
 
-**Devolva a permissão** (mesmo comando com `add-iam-policy-binding`) e
-registre o gasto de novo.
+**Devolva o endereço** (mais uns 20 segundos) e registre o gasto de novo:
+
+```bash
+gcloud run services update expenses --region=us-central1 \
+  --update-env-vars=CARDS_ADDR=https://cards-ie3zdpsk6a-uc.a.run.app
+```
 
 > "201. E no banco não tem duplicata — é a chave de idempotência fazendo o
 > trabalho dela."

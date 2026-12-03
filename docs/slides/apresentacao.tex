@@ -307,13 +307,14 @@
 \setLayout{vertical}
 \begin{frame}{O experimento de falha}
 
-    A permissão \texttt{run.invoker} do serviço de Gastos sobre o de
-    Cartões é removida. Para o sistema, Cartões deixa de existir.
+    O serviço de Gastos perde o caminho até o de Cartões: o
+    \texttt{CARDS\_ADDR} passa a apontar para um endereço que não existe.
+    Cartões segue no ar, mas para Gastos deixou de existir.
 
     \begin{itemize}
         \item Registrar um gasto: três tentativas e depois 503
         \item Consultar gastos e totais: 200, sem alteração
-        \item Com a permissão de volta: 201, e sem duplicata no banco
+        \item Com o endereço de volta: 201, e sem duplicata no banco
     \end{itemize}
 
     \vspace{0.4em}
