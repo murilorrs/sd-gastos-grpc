@@ -29,6 +29,7 @@ from argon2.exceptions import VerifyMismatchError, VerificationError
 sys.path.insert(0, os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "server"))
 import database   # noqa: E402
+from common import channel   # noqa: E402
 
 # O pacote language/ fica na raiz do repositório.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -230,61 +231,16 @@ _HTTP_STATUS = {
 }
 
 
-class _CloudRunIdentity(grpc.AuthMetadataPlugin):
-    """Anexa um token de identidade a cada chamada a um serviço do Cloud Run.
-
-    Os microsserviços exigem IAM: a URL é pública, mas só quem apresenta um
-    token assinado pelo Google para aquela audiência entra. A audiência é a
-    própria URL do serviço chamado.
-
-    A biblioteca google-auth guarda o token e o renova sozinha quando falta
-    pouco para expirar, então não há cache a escrever aqui.
-    """
-
-    def __init__(self, audience):
-        super().__init__()
-        from google.auth.transport.requests import Request
-        from google.oauth2 import id_token as id_token_module
-        self._audience = audience
-        self._request = Request()
-        self._fetch = id_token_module.fetch_id_token
-
-    def __call__(self, context, callback):
-        try:
-            token = self._fetch(self._request, self._audience)
-            callback((("authorization", "Bearer " + token),), None)
-        except Exception as error:      # noqa: BLE001
-            callback((), error)
-
-
-def _channel(address):
-    """Abre o canal para um microsserviço.
-
-    Uma URL https:// é um serviço do Cloud Run: canal TLS na porta 443, com
-    token de identidade. Qualquer outro valor é host:porta em texto claro —
-    o que vale no docker compose e nos testes, onde não há TLS nem IAM.
-    """
-    if not address.startswith("https://"):
-        return grpc.insecure_channel(address)
-
-    host = address[len("https://"):].rstrip("/")
-    credentials = grpc.composite_channel_credentials(
-        grpc.ssl_channel_credentials(),
-        grpc.metadata_call_credentials(_CloudRunIdentity(address)),
-    )
-    return grpc.secure_channel(host + ":443", credentials)
-
-
 @functools.lru_cache(maxsize=None)
 def cards():
     return expenses_pb2_grpc.CardServiceStub(
-        _channel(os.environ.get("CARDS_ADDR", "localhost:50052")))
+        channel(os.environ.get("CARDS_ADDR", "localhost:50052")))
 
 
 @functools.lru_cache(maxsize=None)
 def expenses():
     return expenses_pb2_grpc.ExpenseServiceStub(
-        _channel(os.environ.get("EXPENSES_ADDR", "localhost:50051")))
+        channel(os.environ.get("EXPENSES_ADDR", "localhost:50051")))
 
 
 # Falhas de transporte: o serviço não respondeu, ou demorou demais. Repetir

@@ -7,7 +7,7 @@ import grpc
 
 import expenses_pb2
 import expenses_pb2_grpc
-from common import METHOD_LABEL, forward_metadata, log_rpc, new_server, serve
+from common import METHOD_LABEL, channel, forward_metadata, log_rpc, new_server, serve
 from database import ExpenseStore, today
 
 DEFAULT_PORT = 50051
@@ -194,7 +194,7 @@ def create_server(db_path="data/expenses.db",
                   address="127.0.0.1:%d" % DEFAULT_PORT, cards_address=None):
     """Devolve (server, port). db_path=None usa PostgreSQL; a porta 0 é para testes."""
     cards_address = cards_address or os.environ.get("CARDS_ADDR", "localhost:50052")
-    cards = expenses_pb2_grpc.CardServiceStub(grpc.insecure_channel(cards_address))
+    cards = expenses_pb2_grpc.CardServiceStub(channel(cards_address))
     server = new_server()
     expenses_pb2_grpc.add_ExpenseServiceServicer_to_server(
         ExpenseService(ExpenseStore(db_path), cards), server)

@@ -20,8 +20,9 @@ WORKDIR /app
 COPY --from=stubs /src/expenses_pb2.py /src/expenses_pb2_grpc.py ./
 COPY gateway/app.py ./
 COPY language/ ./language/
-# O Gateway é dono da tabela de usuários, então precisa do store — e só dele.
-COPY server/database.py ./server/database.py
+# O Gateway é dono da tabela de usuários (database.py) e abre os canais
+# para os microsserviços do mesmo jeito que eles (common.py).
+COPY server/database.py server/common.py ./server/
 
 RUN useradd --system --no-create-home --uid 10001 app
 USER app

@@ -68,8 +68,11 @@ if gcloud sql instances describe "$SQL_INSTANCE" --quiet >/dev/null 2>&1; then
   ja "instância $SQL_INSTANCE"
 else
   echo "       criando (10 a 15 minutos; é o passo mais demorado)"
+  # A partir do PostgreSQL 16 a edição padrão é a Enterprise Plus, que não
+  # aceita máquinas compartilhadas como a db-f1-micro.
   gcloud sql instances create "$SQL_INSTANCE" \
-    --database-version=POSTGRES_16 --tier="$SQL_TIER" --region="$REGION" \
+    --database-version=POSTGRES_16 --edition=enterprise \
+    --tier="$SQL_TIER" --region="$REGION" \
     --storage-size=10 --storage-type=HDD --quiet
 fi
 CONEXAO="${PROJECT}:${REGION}:${SQL_INSTANCE}"
@@ -156,9 +159,12 @@ acesso_segredo bootstrap-password   "$SA_GATEWAY"
 
 # --------------------------------------------------------------- imagens
 passo "construindo e publicando as imagens"
+# O Cloud Run só roda linux/amd64; num Mac com Apple Silicon o docker
+# construiria arm64 sem essa opção.
+PLATAFORMA=linux/amd64
 for s in cards expenses gateway; do
   echo "       $s"
-  docker build -q -f "build/$s.Dockerfile" -t "${IMAGEM}/${s}:${TAG}" . >/dev/null
+  docker build -q --platform="$PLATAFORMA" -f "build/$s.Dockerfile" -t "${IMAGEM}/${s}:${TAG}" . >/dev/null
   docker push -q "${IMAGEM}/${s}:${TAG}" >/dev/null
 done
 
@@ -218,7 +224,7 @@ URL_GATEWAY=$(gcloud run services describe gateway --region="$REGION" --format="
 echo "       gateway  $URL_GATEWAY"
 
 passo "frontend"
-docker build -q -f build/web.Dockerfile -t "${IMAGEM}/web:${TAG}" . >/dev/null
+docker build -q --platform="$PLATAFORMA" -f build/web.Dockerfile -t "${IMAGEM}/web:${TAG}" . >/dev/null
 docker push -q "${IMAGEM}/web:${TAG}" >/dev/null
 gcloud run deploy web \
   --image="${IMAGEM}/web:${TAG}" \

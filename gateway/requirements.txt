@@ -9,6 +9,6 @@ psycopg-pool>=3.2
 # Hash de senha. Argon2id é o recomendado pela OWASP para senhas novas.
 argon2-cffi>=23.1
 # Token de identidade para chamar os microsserviços privados no Cloud Run.
-google-auth>=2.30
+google-auth[requests]>=2.30
 # Interpretação em linguagem natural (opcional, só com ANTHROPIC_API_KEY).
 anthropic>=0.40
